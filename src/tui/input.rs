@@ -79,6 +79,10 @@ impl App {
                 self.show = self.show.next();
                 self.rebuild_tabs();
             }
+            KeyCode::Char('u') if !ctrl && !in_dossier => {
+                self.upgrades = !self.upgrades;
+                self.rebuild_tabs();
+            }
             KeyCode::Char('h') | KeyCode::Left if in_dossier => self.flip(Side::NeededBy),
             KeyCode::Char('l') | KeyCode::Right if in_dossier => self.flip(Side::DependsOn),
             _ => {}

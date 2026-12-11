@@ -53,6 +53,7 @@ pub(super) fn box_block(colour: Color, title: &str) -> Block<'static> {
 pub(super) const SEP: &str = " · ";
 pub(super) const OPEN: &str = "↵ open";
 pub(super) const SHOW: &str = "s show";
+pub(super) const UPGRADES: &str = "u upgrades";
 pub(super) const GRAPH: &str = "ctrl-g graph";
 pub(super) const CENTRE: &str = "↵ centre";
 pub(super) const FIND: &str = "/ find";

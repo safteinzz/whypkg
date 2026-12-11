@@ -47,8 +47,6 @@ pub enum Show {
     Manual,
     /// Only what something pulled in.
     Auto,
-    /// Only what has an upgrade waiting.
-    Upgradable,
 }
 
 impl Show {
@@ -57,7 +55,6 @@ impl Show {
             Show::All => "all",
             Show::Manual => "manual",
             Show::Auto => "auto",
-            Show::Upgradable => "upgradable",
         }
     }
 
@@ -65,8 +62,7 @@ impl Show {
         match self {
             Show::All => Show::Manual,
             Show::Manual => Show::Auto,
-            Show::Auto => Show::Upgradable,
-            Show::Upgradable => Show::All,
+            Show::Auto => Show::All,
         }
     }
 
@@ -75,7 +71,6 @@ impl Show {
             Show::All => true,
             Show::Manual => world.is_manual(key),
             Show::Auto => !world.is_manual(key),
-            Show::Upgradable => world.is_upgradable(key),
         }
     }
 }
@@ -249,6 +244,8 @@ pub struct App {
     /// The sources `world` was read from.
     pub read: Sources,
     pub show: Show,
+    /// `u`: only what has an upgrade waiting, on top of `show`.
+    pub upgrades: bool,
     pub tabs: Vec<Tab>,
     pub tab: usize,
     pub graph: Option<graph::GraphView>,
@@ -270,12 +267,13 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(world: World, read: Sources, show: Show) -> App {
+    pub fn new(world: World, read: Sources, upgrades: bool) -> App {
         let mut app = App {
             world,
             sources: read.clone(),
             read,
-            show,
+            show: Show::All,
+            upgrades,
             tabs: Vec::new(),
             tab: 0,
             graph: None,
@@ -425,7 +423,7 @@ impl App {
             .collect()
     }
 
-    /// Build the tabs again after the world, `show` or the sources changed,
+    /// Build the tabs again after the world, `show`, `upgrades` or the sources changed,
     /// keeping each tab's cursor on the package it was on and its dossier open
     /// when that package is still there.
     pub fn rebuild_tabs(&mut self) {
@@ -438,7 +436,11 @@ impl App {
             .world
             .packages
             .iter()
-            .filter(|(k, p)| self.visible(p.source) && self.show.keeps(&self.world, k))
+            .filter(|(k, p)| {
+                self.visible(p.source)
+                    && self.show.keeps(&self.world, k)
+                    && (!self.upgrades || self.world.is_upgradable(k))
+            })
             .map(|(k, _)| k)
             .collect();
         keys.sort_by(|a, b| {

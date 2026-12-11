@@ -5,7 +5,7 @@
 use crate::commands::sources;
 use crate::load::read_world;
 use crate::model::Source;
-use crate::tui::{App, Show, while_loading};
+use crate::tui::{App, while_loading};
 use std::io::IsTerminal;
 
 pub struct Args {
@@ -45,12 +45,7 @@ pub fn run(args: Args) {
         return;
     }
 
-    let show = if args.upgradable {
-        Show::Upgradable
-    } else {
-        Show::All
-    };
-    let mut app = App::new(world, sources, show);
+    let mut app = App::new(world, sources, args.upgradable);
     if let Err(e) = app.run_ui() {
         eprintln!("whypkg: the terminal stopped answering ({})", e.kind());
         std::process::exit(1);

@@ -3,7 +3,7 @@
 
 use super::widgets::{
     BACK, CENTRE, FIND, GRAPH, HELP, KEEP, OPEN, OPTIONS_KEYS, QUIT, READER_KEYS, REFRESH, SEP,
-    SHOW, box_area, box_block, box_height, box_hint, box_width, key_footer, vscrollbar,
+    SHOW, UPGRADES, box_area, box_block, box_height, box_hint, box_width, key_footer, vscrollbar,
     wrapped_line_count,
 };
 use super::*;
@@ -18,7 +18,7 @@ const RESTING: Color = Color::Indexed(236);
 const STATUS: Color = Color::Indexed(236);
 
 /// The list's footer.
-const LIST_KEYS: &[&str] = &[OPEN, SHOW, GRAPH, FIND, REFRESH, QUIT];
+const LIST_KEYS: &[&str] = &[OPEN, SHOW, UPGRADES, GRAPH, FIND, REFRESH, QUIT];
 /// A package's footer: the list's, one level down.
 const DOSSIER_KEYS: &[&str] = &[OPEN, GRAPH, BACK, FIND, REFRESH, QUIT];
 /// The graph's footer. `ctrl-g` closes it onto the selected package.
@@ -124,10 +124,18 @@ impl App {
         if rows.is_empty() {
             let text = if let Some(filter) = self.filter.as_ref().filter(|f| !f.query.is_empty()) {
                 format!("nothing matches /{}", filter.query)
-            } else if self.show == Show::All {
-                "nothing installed here".to_string()
             } else {
-                format!("nothing {} here: s steps on to the rest", self.show.word())
+                match (self.show, self.upgrades) {
+                    (Show::All, false) => "nothing installed here".to_string(),
+                    (Show::All, true) => "nothing to upgrade here: u shows the rest".to_string(),
+                    (show, false) => {
+                        format!("nothing {} here: s steps on to the rest", show.word())
+                    }
+                    (show, true) => format!(
+                        "nothing {} to upgrade here: s steps on, u shows the rest",
+                        show.word()
+                    ),
+                }
             };
             f.render_widget(
                 Paragraph::new(Span::styled(format!(" {text}"), Style::new().dim())),
@@ -478,8 +486,17 @@ impl App {
         };
 
         let mut right = Vec::new();
-        if self.show != Show::All && tab.dossier.is_none() && self.graph.is_none() {
-            right.push(format!("show {}", self.show.word()));
+        if tab.dossier.is_none() && self.graph.is_none() {
+            let mut only = Vec::new();
+            if self.show != Show::All {
+                only.push(self.show.word());
+            }
+            if self.upgrades {
+                only.push("upgrades");
+            }
+            if !only.is_empty() {
+                right.push(format!("show {}", only.join(SEP)));
+            }
         }
         if self.graph.is_none() {
             let len = self.focus_rows().len();
@@ -628,7 +645,8 @@ const HELP_ROWS: &[HelpSection] = &[
             ("g G home end", "the first row, the last"),
             ("tab shift-tab", "the next installer's tab, the previous"),
             ("↵", "open the package"),
-            ("s", "show all, then only manual, auto or upgradable"),
+            ("s", "show all, then only manual, then only auto"),
+            ("u", "only what has an upgrade waiting, on and off"),
             ("ctrl-g", "the dependency graph of the package"),
             ("/", "filter by name, description or binary"),
             ("esc", "drop the filter"),
